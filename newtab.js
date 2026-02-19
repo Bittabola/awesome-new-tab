@@ -1,13 +1,9 @@
 (function () {
-  var TILES_PER_PAGE = 30;
+  var TILES_PER_PAGE = 20;
   var CACHE_KEY = "iconCache";
 
-  var viewport = document.querySelector(".grid-viewport");
-  var track = document.querySelector(".grid-track");
-  var dotsContainer = document.querySelector(".pagination-dots");
+  var sectionsContainer = document.querySelector(".sections-container");
 
-  var currentPage = 0;
-  var totalPages = 1;
   var iconCache = {};
   var saveCacheTimer = null;
 
@@ -42,21 +38,113 @@
     }, 500);
   }
 
-  function goToPage(index) {
-    if (index < 0 || index >= totalPages) return;
-    currentPage = index;
-    track.style.transform = "translateX(-" + currentPage * viewport.offsetWidth + "px)";
-    dotsContainer.querySelectorAll(".dot").forEach(function (dot, i) {
-      dot.classList.toggle("active", i === currentPage);
-    });
+  function collectUrls(node) {
+    var urls = [];
+    if (node.url) {
+      urls.push({ url: node.url, title: node.title });
+    }
+    if (node.children) {
+      node.children.forEach(function (child) {
+        urls = urls.concat(collectUrls(child));
+      });
+    }
+    return urls;
   }
 
-  function render(bookmarks, forceRefresh) {
-    totalPages = Math.ceil(bookmarks.length / TILES_PER_PAGE) || 1;
-    track.innerHTML = "";
-    dotsContainer.innerHTML = "";
+  function buildSections(bookmarksBar) {
+    var sections = [];
+    var rootBookmarks = [];
 
-    for (var p = 0; p < totalPages; p++) {
+    (bookmarksBar.children || []).forEach(function (child) {
+      if (child.url) {
+        rootBookmarks.push({ url: child.url, title: child.title });
+      } else if (child.children) {
+        // Flush any accumulated root bookmarks before this folder
+        if (rootBookmarks.length > 0) {
+          sections.push({ title: "General", bookmarks: rootBookmarks });
+          rootBookmarks = [];
+        }
+        var folderBookmarks = collectUrls(child);
+        if (folderBookmarks.length > 0) {
+          sections.push({ title: child.title, bookmarks: folderBookmarks });
+        }
+      }
+    });
+
+    // Flush remaining root bookmarks
+    if (rootBookmarks.length > 0) {
+      sections.push({ title: "General", bookmarks: rootBookmarks });
+    }
+
+    return sections;
+  }
+
+  function createTile(bm, forceRefresh) {
+    var a = document.createElement("a");
+    a.className = "tile";
+    a.href = bm.url;
+
+    var icon = document.createElement("div");
+    icon.className = "tile-icon";
+
+    var img = document.createElement("img");
+    img.alt = "";
+    var domain = getDomain(bm.url);
+
+    if (!forceRefresh && domain && iconCache[domain]) {
+      img.src = iconCache[domain];
+      img.onerror = function () { this.style.display = "none"; };
+    } else if (domain) {
+      img.src = getFaviconUrl(bm.url);
+      img.onerror = function () { this.style.display = "none"; };
+
+      chrome.runtime.sendMessage(
+        { action: "resolveIcon", pageUrl: bm.url },
+        function (response) {
+          if (chrome.runtime.lastError) return;
+          if (response && response.dataUrl) {
+            iconCache[domain] = response.dataUrl;
+            img.style.display = "";
+            img.src = response.dataUrl;
+            img.onerror = function () { this.style.display = "none"; };
+            scheduleSaveCache();
+          }
+        }
+      );
+    }
+
+    icon.appendChild(img);
+    a.appendChild(icon);
+
+    var title = document.createElement("span");
+    title.className = "tile-title";
+    title.textContent = bm.title || domain || "";
+    a.appendChild(title);
+
+    return a;
+  }
+
+  function renderSection(section, forceRefresh) {
+    var bookmarks = section.bookmarks;
+    var wrapper = document.createElement("div");
+    wrapper.className = "section";
+
+    if (section.title !== null) {
+      var heading = document.createElement("h2");
+      heading.className = "section-title";
+      heading.textContent = section.title;
+      wrapper.appendChild(heading);
+    }
+
+    var viewport = document.createElement("div");
+    viewport.className = "grid-viewport" + (bookmarks.length <= 10 ? " single-row" : "");
+
+    var track = document.createElement("div");
+    track.className = "grid-track";
+    var sectionTotalPages = Math.ceil(bookmarks.length / TILES_PER_PAGE) || 1;
+    var sectionCurrentPage = 0;
+
+    for (var p = 0; p < sectionTotalPages; p++) {
       var page = document.createElement("div");
       page.className = "grid-page";
 
@@ -64,60 +152,30 @@
       var end = Math.min(start + TILES_PER_PAGE, bookmarks.length);
 
       for (var i = start; i < end; i++) {
-        (function (bm) {
-          var a = document.createElement("a");
-          a.className = "tile";
-          a.href = bm.url;
-
-          var icon = document.createElement("div");
-          icon.className = "tile-icon";
-
-          var img = document.createElement("img");
-          img.alt = "";
-          var domain = getDomain(bm.url);
-
-          if (!forceRefresh && domain && iconCache[domain]) {
-            img.src = iconCache[domain];
-            img.onerror = function () { this.style.display = "none"; };
-          } else if (domain) {
-            // Show Chrome favicon immediately as placeholder
-            img.src = getFaviconUrl(bm.url);
-            img.onerror = function () { this.style.display = "none"; };
-
-            // Resolve high-res icon via service worker (bypasses CORS)
-            chrome.runtime.sendMessage(
-              { action: "resolveIcon", pageUrl: bm.url },
-              function (response) {
-                if (chrome.runtime.lastError) return;
-                if (response && response.dataUrl) {
-                  iconCache[domain] = response.dataUrl;
-                  img.style.display = "";
-                  img.src = response.dataUrl;
-                  img.onerror = function () { this.style.display = "none"; };
-                  scheduleSaveCache();
-                }
-              }
-            );
-          }
-
-          icon.appendChild(img);
-          a.appendChild(icon);
-
-          var title = document.createElement("span");
-          title.className = "tile-title";
-          title.textContent = bm.title || domain || "";
-          a.appendChild(title);
-
-          page.appendChild(a);
-        })(bookmarks[i]);
+        page.appendChild(createTile(bookmarks[i], forceRefresh));
       }
 
       track.appendChild(page);
     }
 
-    if (totalPages > 1) {
-      dotsContainer.classList.remove("hidden");
-      for (var d = 0; d < totalPages; d++) {
+    viewport.appendChild(track);
+    wrapper.appendChild(viewport);
+
+    if (sectionTotalPages > 1) {
+      var dotsContainer = document.createElement("div");
+      dotsContainer.className = "pagination-dots";
+
+      var goToPage = function (index) {
+        if (index < 0 || index >= sectionTotalPages) return;
+        sectionCurrentPage = index;
+        var pageWidth = track.children[0] ? track.children[0].offsetWidth : viewport.offsetWidth;
+        track.style.transform = "translateX(-" + sectionCurrentPage * pageWidth + "px)";
+        dotsContainer.querySelectorAll(".dot").forEach(function (dot, i) {
+          dot.classList.toggle("active", i === sectionCurrentPage);
+        });
+      };
+
+      for (var d = 0; d < sectionTotalPages; d++) {
         var dot = document.createElement("button");
         dot.className = "dot" + (d === 0 ? " active" : "");
         dot.setAttribute("aria-label", "Page " + (d + 1));
@@ -127,9 +185,19 @@
         });
         dotsContainer.appendChild(dot);
       }
-    } else {
-      dotsContainer.classList.add("hidden");
+
+      wrapper.appendChild(dotsContainer);
     }
+
+    return wrapper;
+  }
+
+  function renderSections(sections, forceRefresh) {
+    sectionsContainer.innerHTML = "";
+
+    sections.forEach(function (section) {
+      sectionsContainer.appendChild(renderSection(section, forceRefresh));
+    });
   }
 
   function loadBookmarks(forceRefresh) {
@@ -142,26 +210,17 @@
         bookmarksBar = tree[0].children[0];
       }
 
-      var urlBookmarks = (bookmarksBar.children || []).filter(function (child) {
-        return child.url !== undefined;
-      });
-
       if (forceRefresh) {
         iconCache = {};
         chrome.storage.local.remove(CACHE_KEY);
       }
 
-      render(urlBookmarks, forceRefresh);
+      var sections = buildSections(bookmarksBar);
+      renderSections(sections, forceRefresh);
     });
   }
 
   document.addEventListener("keydown", function (e) {
-    if (e.key === "ArrowLeft") {
-      goToPage(currentPage - 1);
-    } else if (e.key === "ArrowRight") {
-      goToPage(currentPage + 1);
-    }
-
     if ((e.ctrlKey || e.metaKey) && e.key === "r") {
       e.preventDefault();
       loadBookmarks(true);
