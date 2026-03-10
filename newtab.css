@@ -1,160 +1,168 @@
 :root {
-  --bg-page: #f2f2f7;
-  --bg-tile: #ffffff;
-  --text-primary: #1c1c1e;
-  --text-secondary: #8e8e93;
-  --shadow-tile: rgba(0, 0, 0, 0.08);
-  --shadow-tile-hover: rgba(0, 0, 0, 0.16);
-  --dot-active: #1c1c1e;
-  --dot-inactive: #c7c7cc;
-  --tile-size: 70px;
-  --tile-radius: 16px;
-  --favicon-size: 32px;
-  --grid-padding: 16px;
+    --bg-page: #f2f2f7;
+    --bg-tile: #ffffff;
+    --text-primary: #1c1c1e;
+    --text-secondary: #8e8e93;
+    --shadow-tile: rgba(0, 0, 0, 0.08);
+    --shadow-tile-hover: rgba(0, 0, 0, 0.16);
+    --dot-active: #1c1c1e;
+    --dot-inactive: #c7c7cc;
+    --tile-size: 70px;
+    --tile-radius: 16px;
+    --favicon-size: 32px;
+    --grid-padding: 16px;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg-page: #1c1c1e;
-    --bg-tile: #2c2c2e;
-    --text-primary: #f2f2f7;
-    --text-secondary: #8e8e93;
-    --shadow-tile: rgba(0, 0, 0, 0.3);
-    --shadow-tile-hover: rgba(0, 0, 0, 0.5);
-    --dot-active: #f2f2f7;
-    --dot-inactive: #48484a;
-  }
+    :root {
+        --bg-page: #1c1c1e;
+        --bg-tile: #2c2c2e;
+        --text-primary: #f2f2f7;
+        --text-secondary: #8e8e93;
+        --shadow-tile: rgba(0, 0, 0, 0.3);
+        --shadow-tile-hover: rgba(0, 0, 0, 0.5);
+        --dot-active: #f2f2f7;
+        --dot-inactive: #48484a;
+    }
 }
 
 * {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 
 body {
-  background: var(--bg-page);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  overflow-y: auto;
+    background: var(--bg-page);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family:
+        -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+        sans-serif;
+    overflow-y: auto;
 }
 
 .sections-container {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  padding: 48px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding: 48px 0;
 }
 
 .section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
 }
 
 .section-title {
-  width: calc(10 * var(--tile-size) + 9 * 16px + 2 * var(--grid-padding));
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 8px;
-  padding-left: var(--grid-padding);
+    width: calc(10 * var(--tile-size) + 9 * 16px + 2 * var(--grid-padding));
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    padding-left: var(--grid-padding);
 }
 
 .grid-viewport {
-  width: calc(10 * var(--tile-size) + 9 * 16px + 2 * var(--grid-padding));
-  height: calc(2 * (var(--tile-size) + 20px) + 1 * 16px + 2 * var(--grid-padding));
-  overflow: hidden;
+    width: calc(10 * var(--tile-size) + 9 * 16px + 2 * var(--grid-padding));
+    height: calc(
+        2 * (var(--tile-size) + 20px) + 1 * 16px + 2 * var(--grid-padding)
+    );
+    overflow: hidden;
 }
 
 .grid-viewport.single-row {
-  height: calc(1 * (var(--tile-size) + 20px) + 2 * var(--grid-padding));
+    height: calc(1 * (var(--tile-size) + 20px) + 2 * var(--grid-padding));
 }
 
 .grid-track {
-  display: flex;
-  transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
-  will-change: transform;
+    display: flex;
+    transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+    will-change: transform;
 }
 
 .grid-page {
-  display: grid;
-  grid-template-columns: repeat(10, var(--tile-size));
-  grid-template-rows: repeat(2, auto);
-  gap: 16px;
-  align-content: start;
-  flex-shrink: 0;
-  width: calc(10 * var(--tile-size) + 9 * 16px + 2 * var(--grid-padding));
-  padding: var(--grid-padding);
+    display: grid;
+    grid-template-columns: repeat(10, var(--tile-size));
+    grid-template-rows: repeat(2, auto);
+    gap: 16px;
+    align-content: start;
+    flex-shrink: 0;
+    width: calc(10 * var(--tile-size) + 9 * 16px + 2 * var(--grid-padding));
+    padding: var(--grid-padding);
 }
 
 .tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-decoration: none;
-  gap: 6px;
-  cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-decoration: none;
+    gap: 6px;
+    cursor: pointer;
 }
 
 .tile-icon {
-  width: var(--tile-size);
-  height: var(--tile-size);
-  background: var(--bg-tile);
-  border-radius: var(--tile-radius);
-  box-shadow: 0 1px 4px var(--shadow-tile);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+    width: var(--tile-size);
+    height: var(--tile-size);
+    background: var(--bg-tile);
+    border-radius: var(--tile-radius);
+    box-shadow: 0 1px 4px var(--shadow-tile);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
 .tile:hover .tile-icon {
-  transform: scale(1.06);
-  box-shadow: 0 4px 12px var(--shadow-tile-hover);
+    transform: scale(1.06);
+    box-shadow: 0 4px 12px var(--shadow-tile-hover);
 }
 
 .tile-icon img {
-  width: var(--favicon-size);
-  height: var(--favicon-size);
+    width: var(--favicon-size);
+    height: var(--favicon-size);
 }
 
 .tile-title {
-  font-size: 11px;
-  color: var(--text-primary);
-  text-align: center;
-  width: var(--tile-size);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+    font-size: 11px;
+    color: var(--text-primary);
+    text-align: center;
+    width: var(--tile-size);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .pagination-dots {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 12px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
 }
 
 .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: none;
-  padding: 0;
-  background: var(--dot-inactive);
-  cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: none;
+    padding: 0;
+    background: var(--dot-inactive);
+    cursor: pointer;
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease;
 }
 
 .dot:hover {
-  transform: scale(1.3);
+    transform: scale(1.3);
 }
 
 .dot.active {
-  background: var(--dot-active);
+    background: var(--dot-active);
 }
